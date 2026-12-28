@@ -3,7 +3,8 @@
 # Makefile for cpuidle governors.
 #
 
-CFLAGS_qcom_lpm.o := -I$(src)
+CFLAGS_qcom-lpm.o := -I$(src)
+CFLAGS_qcom-cluster-lpm.o := -I$(src)
 obj-$(CONFIG_CPU_IDLE_GOV_LADDER) += ladder.o
 obj-$(CONFIG_CPU_IDLE_GOV_MENU) += menu.o
 obj-$(CONFIG_CPU_IDLE_SIMPLE_GOV_QCOM_LPM) += qcom_simple_lpm.o
