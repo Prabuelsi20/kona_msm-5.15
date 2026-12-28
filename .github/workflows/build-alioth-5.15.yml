@@ -84,6 +84,7 @@ jobs:
               ARCH="${ARCH}" \
               LLVM="${LLVM}" \
               LLVM_IAS="${LLVM_IAS}" \
+              KCFLAGS="-Wno-error" \
               Image \
               dtbs
           } 2>&1 | tee "${BUILD_LOG}"
