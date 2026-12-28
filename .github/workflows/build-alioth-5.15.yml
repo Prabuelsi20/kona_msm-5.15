@@ -1,0 +1,109 @@
+name: Build Alioth Kernel 5.15
+
+on:
+  push:
+    branches:
+      - alioth-5.15
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ARCH: arm64
+  LLVM: 1
+  LLVM_IAS: 1
+  OUT_ARTIFACTS: out-artifacts
+  BUILD_LOG: build.log
+
+jobs:
+  build:
+    name: Build Poco F3 (alioth) 5.15 Kernel
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc \
+            bison \
+            flex \
+            libssl-dev \
+            libelf-dev \
+            cpio \
+            zstd \
+            python3 \
+            curl \
+            xz-utils \
+            git \
+            make \
+            patchelf
+
+      - name: Download and extract Neutron Clang (x86_64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/clang"
+          cd "$HOME/clang"
+          curl -fsSL -o antman https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman
+          chmod +x antman
+          ./antman -S=latest
+          ./antman --patch=glibc
+          echo "$HOME/clang/bin" >> "$GITHUB_PATH"
+
+      - name: Verify toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang --version
+          ld.lld --version
+
+      - name: Configure and compile kernel (Image and DTBs)
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f "${BUILD_LOG}"
+          {
+            echo "=== Configuring alioth_defconfig ==="
+            make -j"$(nproc)" \
+              ARCH="${ARCH}" \
+              LLVM="${LLVM}" \
+              LLVM_IAS="${LLVM_IAS}" \
+              alioth_defconfig
+
+            echo "=== Building Image and dtbs ==="
+            make -j"$(nproc)" \
+              ARCH="${ARCH}" \
+              LLVM="${LLVM}" \
+              LLVM_IAS="${LLVM_IAS}" \
+              Image \
+              dtbs
+          } 2>&1 | tee "${BUILD_LOG}"
+
+      - name: Collect outputs into out-artifacts/
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "${OUT_ARTIFACTS}"
+          cp -v arch/arm64/boot/Image "${OUT_ARTIFACTS}/" || true
+          cp -v arch/arm64/boot/dts/vendor/qcom/kona-v2.1.dtb "${OUT_ARTIFACTS}/" || true
+          cp -v arch/arm64/boot/dts/vendor/qcom/alioth-sm8250-overlay.dtbo "${OUT_ARTIFACTS}/" || true
+          cp -v "${BUILD_LOG}" "${OUT_ARTIFACTS}/" || true
+          ls -lh "${OUT_ARTIFACTS}/" || true
+
+      - name: Upload kernel artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alioth-5.15-${{ github.sha }}
+          path: out-artifacts/
+          retention-days: 14
+          if-no-files-found: warn
