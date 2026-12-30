@@ -42,6 +42,8 @@ jobs:
             cpio \
             zstd \
             python3 \
+            file \
+            zip \
             curl \
             xz-utils \
             git \
@@ -56,8 +58,15 @@ jobs:
           cd "$HOME/clang"
           curl -fsSL -o antman https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman
           chmod +x antman
-          ./antman -S=latest
-          ./antman --patch=glibc
+          ./antman -S=latest --noconfirm --noprogress
+          if ! clang_output="$("$HOME/clang/bin/clang" --version 2>&1)"; then
+            printf '%s\n' "$clang_output"
+            if grep -qi 'GLIBC' <<<"$clang_output"; then
+              ./antman --patch=glibc
+            else
+              exit 1
+            fi
+          fi
           echo "$HOME/clang/bin" >> "$GITHUB_PATH"
 
       - name: Verify toolchain
@@ -86,10 +95,78 @@ jobs:
               ARCH="${ARCH}" \
               LLVM="${LLVM}" \
               LLVM_IAS="${LLVM_IAS}" \
-              KCFLAGS="-Wno-error" \
+              KCFLAGS="-Wno-error -Wno-default-const-init-var-unsafe -Wno-unused-but-set-variable" \
               Image \
               dtbs
           } 2>&1 | tee "${BUILD_LOG}"
+
+      - name: Package AnyKernel3 flashable ZIP
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          gzip -9 -c arch/arm64/boot/Image > Image.gz
+
+          curl -fsSL \
+            'https://android.googlesource.com/platform/system/libufdt/+/refs/heads/main/utils/src/mkdtboimg.py?format=TEXT' \
+            | base64 --decode > mkdtboimg.py
+          python3 mkdtboimg.py create dtbo.img \
+            arch/arm64/boot/dts/vendor/qcom/alioth-sm8250-overlay.dtbo
+          gzip -t Image.gz
+          test -s Image.gz
+          test -s arch/arm64/boot/dts/vendor/qcom/kona-v2.1.dtb
+          test -s dtbo.img
+
+          git clone --depth=1 -b main \
+            https://github.com/re-noroi/anykernel3-test AnyKernel3
+
+          grep -q 'Image.gz' AnyKernel3/tools/ak3-core.sh
+          grep -q 'alioth-normal-gpustk-dtb' AnyKernel3/anykernel.sh
+          grep -q 'alioth-stock-dtbo-aosp.img' AnyKernel3/anykernel.sh
+          grep -q 'flash_generic dtbo' AnyKernel3/tools/ak3-core.sh
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          script = Path("AnyKernel3/anykernel.sh")
+          text = script.read_text()
+          variant_start = text.index(
+              "# Check if we are using sideload with 'update.zip' or 'package.zip'"
+          )
+          install_start = text.index("## AnyKernel install", variant_start)
+          vendor_boot_start = text.index(
+              "## vendor_boot shell variables", install_start
+          )
+
+          alioth_setup = """# This package contains the stock Alioth DTB and AOSP overlay.
+          cp -f alioth-normal-gpustk-dtb "$home/dtb"
+          cp -f alioth-stock-dtbo-aosp.img "$home/dtbo.img"
+
+          """
+          text = (
+              text[:variant_start]
+              + alioth_setup
+              + text[install_start:vendor_boot_start]
+              + "## Alioth uses the legacy boot layout and has no vendor_boot.\\n"
+          )
+          script.write_text(text)
+          PY
+
+          cp Image.gz AnyKernel3/
+          cp arch/arm64/boot/dts/vendor/qcom/kona-v2.1.dtb \
+            AnyKernel3/kona-v2.1.dtb
+          cp arch/arm64/boot/dts/vendor/qcom/kona-v2.1.dtb \
+            AnyKernel3/alioth-normal-gpustk-dtb
+          cp dtbo.img AnyKernel3/dtbo.img
+          cp dtbo.img AnyKernel3/alioth-stock-dtbo-aosp.img
+
+          rm -rf AnyKernel3/.git AnyKernel3/.github
+          mkdir -p "${OUT_ARTIFACTS}"
+          (
+            cd AnyKernel3
+            zip -qr "../${OUT_ARTIFACTS}/AnyKernel3-alioth-5.15-${GITHUB_SHA:0:7}.zip" .
+          )
+          zip -T "${OUT_ARTIFACTS}/AnyKernel3-alioth-5.15-${GITHUB_SHA:0:7}.zip"
 
       - name: Collect outputs into out-artifacts/
         if: always()
