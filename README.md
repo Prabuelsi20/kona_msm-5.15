@@ -1,70 +1,91 @@
-# Linux 5.15 Kernel Port for Xiaomi Poco F3 (alioth)
+# 🔥 Linux 5.15 Kernel Port for Xiaomi Poco F3 (alioth)
 
-An experimental forward-port of the Qualcomm CLO / Android13 msm-5.15 kernel to the Xiaomi Poco F3 (alioth / aliothin, Snapdragon 870 / SM8250 / kona), replacing the stock msm-4.19 kernel.
+An experimental forward-port of the Qualcomm CLO / Android 13 msm-5.15 kernel to the Xiaomi Poco F3 (alioth / aliothin, Snapdragon 870 / SM8250 / kona), replacing the stock msm-4.19 kernel without uname spoofing.
 
-> WARNING — EXPERIMENTAL WORK IN PROGRESS
-> This project is in active early bring-up. Flash strictly at your own risk. Always back up your working boot and dtbo partitions in custom recovery (OrangeFox / TWRP) before testing any build.
-
----
-
-## Project Goals
-* Boot Android 14+ (tested on AOSPA A14) natively on Linux 5.15 without uname spoofing.
-* Enable a modern kgsl (graphics-kernel) ABI on SM8250 so newer Adreno GPU drivers (> v512.819) can run without bootloops.
-* Compile all critical early-boot, display, and GPU drivers built-in (=y) to support Poco F3's legacy A/B partition layout (which lacks vendor_boot and vendor_dlkm partitions).
+> ⚠️ WARNING — EXPERIMENTAL WORK IN PROGRESS
+> This project is in active early bring-up! Flash strictly at your own risk. Always back up your working boot and dtbo partitions in custom recovery (OrangeFox / TWRP) before flashing any test build.
 
 ---
 
-## Bring-Up Status
+## 🎯 Project Goals & Motivation
+* 🚀 Native 5.15 Bring-Up: Boot Android 14+ (tested on AOSPA A14) natively on Linux 5.15 on a device that officially shipped with Linux 4.19.
+* 🎮 Modern Adreno GPU (kgsl) ABI: Expose a modern kgsl (graphics-kernel) interface on SM8250 so newer Adreno Vulkan/OpenGL drivers (> v512.819) can run without kernel-space ABI mismatches or bootloops.
+* 📦 Self-Contained Built-in Architecture: Compile all critical early-boot, display, and GPU drivers built-in (=y) directly into Image to support Poco F3's legacy A/B partition layout (which lacks vendor_boot and vendor_dlkm partitions).
+* 🧠 AI-Assisted Kernel Engineering: Built collaboratively using GitHub Copilot Coding Agent, Antigravity, and automated GitHub Actions CI pipelines.
 
-| Subsystem | Status | Notes |
+---
+
+## 📊 Subsystem Bring-Up Status
+
+| Subsystem | Status | Details & Notes |
 |---|---|---|
-| Kernel Compilation (Image, dtb, dtbo) | Working | Builds cleanly via GitHub Actions (Neutron Clang + LLVM) |
-| Core SoC (kona Clock, RPMh, SMMU, UFS, USB) | Integrated | Configured built-in (=y) in alioth_defconfig |
-| GPU (kgsl / graphics-kernel 5.15) | Integrated | CLO LA.VENDOR.13.2.1.c25 built-in; awaiting on-device runtime test |
-| Display (MSM SDE + k11a OLED Panel) | Integrated | CLO LA.VENDOR.13.2.1.c25 built-in; awaiting on-device boot test |
-| Touchscreen (focaltech_fts & xiaomi_touch) | Pending | Planned right after initial UI boot verification |
-| Charging & Fuel Gauge (qpnp-smb5 / FG) | Partial | qpnp-smb5 enabled; fg-gen4 adaptation pending |
-| Wi-Fi / Bluetooth (qcacld-3.0) | Pending | Deferred until minimal UI boot is stable |
-| Audio (cs35l41), Haptics (aw8697), FP, NFC | Pending | Deferred post-minimal boot |
-| Camera (camx) & Hardware Video Codecs (vidc) | Not Ported | Dependent on legacy 4.19 vendor HAL interfaces |
+| 🛠️ Kernel Compilation (Image, dtb, dtbo) | ✅ Working | Builds cleanly via GitHub Actions (Neutron Clang + LLVM) |
+| ⚙️ Core SoC (kona Clock, RPMh, SMMU, UFS, USB) | ✅ Integrated | Configured strictly built-in (=y) in alioth_defconfig |
+| 🎮 GPU (kgsl / graphics-kernel 5.15) | 🟡 Integrated | CLO LA.VENDOR.13.2.1.c25 wired built-in; awaiting on-device runtime test |
+| 🖥️ Display (MSM SDE + k11a OLED Panel) | 🟡 Integrated | CLO LA.VENDOR.13.2.1.c25 + dsi-panel-k11a-38-08-0a-dsc-cmd built-in; awaiting boot test |
+| 👆 Touchscreen (focaltech_fts & xiaomi_touch) | ❌ Pending | Planned immediately after initial UI boot verification (use USB OTG mouse for first boot) |
+| 🔋 Charging & Fuel Gauge (qpnp-smb5 / FG) | 🟡 Partial | qpnp-smb5 enabled built-in; fg-gen4 battery profile adaptation pending |
+| 📡 Wi-Fi / Bluetooth (qcacld-3.0) | ❌ Pending | Deferred until minimal UI boot & GPU testing are stable |
+| 🔊 Audio (cs35l41), Haptics (aw8697), FP, NFC | ❌ Pending | Deferred post-minimal boot |
+| 📷 Camera (camx) & Hardware Video Codecs (vidc) | ❌ Not Ported | Dependent on legacy 4.19 vendor HAL interfaces (venus & npu disabled for minimal boot) |
 
 ---
 
-## Key Architecture & Porting Notes
-* No vendor_boot Partition: Unlike native 5.15 GKI devices, alioth loads the kernel directly from the boot partition before /vendor is mounted. Therefore, essential drivers (kgsl, display-drivers, UFS, SPMI/PMIC, GENI buses, and pinctrl) are built directly into Image (=y).
-* Device Tree (DTS / DTBO): Adapted from sm8250 4.19 board definitions (kona-v2.1.dtb + alioth-sm8250-overlay.dtbo) to match Linux 5.15 SM8250 clock (qcom,*-sm8250.h) and ADC5 (ADC5_*) bindings.
-* Debugging (pstore / ramoops): Enabled by default (CONFIG_PSTORE_RAM=y, CONFIG_PSTORE_CONSOLE=y) so early boot panics can be inspected from recovery at /sys/fs/pstore/console-ramoops-0.
+## 🏗️ Technical Architecture & Porting Decisions
+1. No vendor_boot / vendor_dlkm Partitions:
+   * Unlike native 5.15 GKI devices that load dozens of .ko modules from vendor_boot during first-stage init, alioth boots directly from the boot partition before /vendor is mounted.
+   * All essential drivers (kgsl, display-drivers, UFS, SPMI/PMIC, GENI I2C/SPI/UART buses, GPI DMA, interconnects, and pinctrl) are forced built-in (=y) in arch/arm64/configs/alioth_defconfig, with -I$(src) include paths fixed for built-in tracepoints.
+2. Device Tree (DTS / DTBO) Forward-Porting:
+   * Base SoC (kona-v2.1.dtb) and board overlay (alioth-sm8250-overlay.dtbo) are adapted from sm8250 4.19 definitions and aligned with Linux 5.15 SM8250 clock headers (qcom,*-sm8250.h) and PMIC5 ADC5 (ADC5_*) bindings.
+3. External CLO 5.15 Subtrees (LA.VENDOR.13.2.1.c25):
+   * graphics-kernel (drivers/gpu/msm/) and display-drivers (techpack/display/) are integrated directly into the tree with conflict-free Kconfig rules against upstream DRM.
+4. Crash & Panic Diagnostics (pstore / ramoops):
+   * CONFIG_PSTORE=y, CONFIG_PSTORE_RAM=y, and CONFIG_PSTORE_CONSOLE=y are enabled by default so early boot panics can be retrieved from recovery without a physical UART cable.
 
 ---
 
-## Building Manually
+## 🔨 Building Manually (Local / CI)
+Ensure you have a modern Clang/LLVM toolchain (such as Neutron Clang or AOSP Clang) in your PATH:
+
 export ARCH=arm64
 export LLVM=1
 export LLVM_IAS=1
 
-make -j$(nproc) \
-  KCFLAGS="-Wno-error -Wno-default-const-init-var-unsafe -Wno-unused-but-set-variable" \
+# 1. Generate .config for Poco F3 (alioth)
+make -j"$(nproc)" \
+  KCFLAGS="-Wno-error -Wno-default-const-init-var-unsafe -Wno-default-const-init-field-unsafe -Wno-unused-but-set-variable" \
   alioth_defconfig
 
-make -j$(nproc) \
-  KCFLAGS="-Wno-error -Wno-default-const-init-var-unsafe -Wno-unused-but-set-variable" \
+# 2. Build Kernel Image and Device Trees
+make -j"$(nproc)" \
+  KCFLAGS="-Wno-error -Wno-default-const-init-var-unsafe -Wno-default-const-init-field-unsafe -Wno-unused-but-set-variable" \
   Image dtbs
 
-Generated artifacts:
-* Kernel image: arch/arm64/boot/Image
+### Generated Build Outputs
+* Kernel Image: arch/arm64/boot/Image (compressed to Image.gz for AnyKernel3)
 * Base DTB: arch/arm64/boot/dts/vendor/qcom/kona-v2.1.dtb
-* Board DTBO: arch/arm64/boot/dts/vendor/qcom/alioth-sm8250-overlay.dtbo
+* Board DTBO: arch/arm64/boot/dts/vendor/qcom/alioth-sm8250-overlay.dtbo (packed into dtbo.img via mkdtboimg.py)
 
 ---
 
-## Credits & References
+## 🧪 Testing & Debugging Guide (For Testers)
+1. Backup First: Boot into OrangeFox or TWRP and back up Boot and DTBO.
+2. Flash Zip: Flash the AnyKernel3-alioth-5.15-*.zip artifact generated by GitHub Actions.
+3. If the Device Bootloops or Hangs at the POCO Logo:
+   * Force reboot back into custom recovery (Power + Volume Up).
+   * Open the recovery terminal or file manager and copy /sys/fs/pstore/console-ramoops-0 to /sdcard/.
+   * Restore your backed-up Boot and DTBO partitions to boot back into Android normally, then open an Issue with the console-ramoops-0 log attached!
+
+---
+
+## 🙏 Credits & Inspirations
 * Qualcomm / CodeLinaro (CLO): android13-5.15-keystone-qcom-release, graphics-kernel, and display-drivers (LA.VENDOR.13.2.1.c25)
-* rofikkerneldev: Initial kona_msm-5.15 base tree
-* re-noroi & FakeDreamer (kernel_sm8250): alioth 4.19 hardware DTS reference and AnyKernel3 setup
-* evobmwevobmwl (kernel_xiaomi_joyeuse_5.10): Inspiration for bringing modern CLO kernels to legacy 4.14/4.19 Xiaomi devices
+* rofikkerneldev: Initial kona_msm-5.15 base repository
+* re-noroi & FakeDreamer (kernel_sm8250): alioth 4.19 hardware DTS reference and AnyKernel3 installer setup
+* evobmwevobmwl (kernel_xiaomi_joyeuse_5.10): Huge inspiration for bringing modern CLO kernels to legacy 4.14/4.19 Xiaomi devices
 * osm0sis: AnyKernel3
 
 ---
 
-## License
-This kernel source code is licensed under GNU General Public License v2.0 (GPL-2.0). See COPYING for details.
+## 📄 License
+This kernel source code is licensed under the GNU General Public License v2.0 (GPL-2.0). See COPYING for details.
