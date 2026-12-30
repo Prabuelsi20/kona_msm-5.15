@@ -1,3 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0
-# This file is intentionally empty. It's used as a placeholder for when
-# KCONFIG_EXT_PREFIX isn't defined.
+# Additional in-tree drivers not covered by the upstream Kconfig.
+
+source "drivers/gpu/msm/Kconfig"
+source "techpack/display/Kconfig"

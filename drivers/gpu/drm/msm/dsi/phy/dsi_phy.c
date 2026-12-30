@@ -606,7 +606,7 @@ static void dsi_phy_disable_resource(struct msm_dsi_phy *phy)
 }
 
 static const struct of_device_id dsi_phy_dt_match[] = {
-#ifdef CONFIG_DRM_MSM_DSI_28NM_PHY
+#ifdef CONFIG_DRM_MSM_UPSTREAM_DSI_28NM_PHY
 	{ .compatible = "qcom,dsi-phy-28nm-hpm",
 	  .data = &dsi_phy_28nm_hpm_cfgs },
 	{ .compatible = "qcom,dsi-phy-28nm-hpm-fam-b",
@@ -614,27 +614,27 @@ static const struct of_device_id dsi_phy_dt_match[] = {
 	{ .compatible = "qcom,dsi-phy-28nm-lp",
 	  .data = &dsi_phy_28nm_lp_cfgs },
 #endif
-#ifdef CONFIG_DRM_MSM_DSI_20NM_PHY
+#ifdef CONFIG_DRM_MSM_UPSTREAM_DSI_20NM_PHY
 	{ .compatible = "qcom,dsi-phy-20nm",
 	  .data = &dsi_phy_20nm_cfgs },
 #endif
-#ifdef CONFIG_DRM_MSM_DSI_28NM_8960_PHY
+#ifdef CONFIG_DRM_MSM_UPSTREAM_DSI_28NM_8960_PHY
 	{ .compatible = "qcom,dsi-phy-28nm-8960",
 	  .data = &dsi_phy_28nm_8960_cfgs },
 #endif
-#ifdef CONFIG_DRM_MSM_DSI_14NM_PHY
+#ifdef CONFIG_DRM_MSM_UPSTREAM_DSI_14NM_PHY
 	{ .compatible = "qcom,dsi-phy-14nm",
 	  .data = &dsi_phy_14nm_cfgs },
 	{ .compatible = "qcom,dsi-phy-14nm-660",
 	  .data = &dsi_phy_14nm_660_cfgs },
 #endif
-#ifdef CONFIG_DRM_MSM_DSI_10NM_PHY
+#ifdef CONFIG_DRM_MSM_UPSTREAM_DSI_10NM_PHY
 	{ .compatible = "qcom,dsi-phy-10nm",
 	  .data = &dsi_phy_10nm_cfgs },
 	{ .compatible = "qcom,dsi-phy-10nm-8998",
 	  .data = &dsi_phy_10nm_8998_cfgs },
 #endif
-#ifdef CONFIG_DRM_MSM_DSI_7NM_PHY
+#ifdef CONFIG_DRM_MSM_UPSTREAM_DSI_7NM_PHY
 	{ .compatible = "qcom,dsi-phy-7nm",
 	  .data = &dsi_phy_7nm_cfgs },
 	{ .compatible = "qcom,dsi-phy-7nm-8150",

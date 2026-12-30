@@ -130,7 +130,7 @@ static void a5xx_submit(struct msm_gpu *gpu, struct msm_gem_submit *submit)
 	struct msm_ringbuffer *ring = submit->ring;
 	unsigned int i, ibs = 0;
 
-	if (IS_ENABLED(CONFIG_DRM_MSM_GPU_SUDO) && submit->in_rb) {
+	if (IS_ENABLED(CONFIG_DRM_MSM_UPSTREAM_GPU_SUDO) && submit->in_rb) {
 		priv->lastctx = NULL;
 		a5xx_submit_in_rb(gpu, submit);
 		return;

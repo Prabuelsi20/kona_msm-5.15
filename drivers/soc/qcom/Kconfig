@@ -1210,6 +1210,7 @@ config GH_TLMM_VM_MEM_ACCESS
 
 config MSM_PERFORMANCE
         tristate "msm performance driver to support userspace fmin/fmax request"
+	select QCOM_PMU_LIB
         help
           This driver can restrict max freq or min freq of cpu cluster
           when requested by the userspace by changing the cpufreq policy

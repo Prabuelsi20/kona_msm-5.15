@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config DRM_MSM
+	tristate "Qualcomm MSM DRM display driver"
+	depends on DRM && ARCH_QCOM && OF
+	depends on IOMMU_SUPPORT
+	select DRM_KMS_HELPER
+	select DRM_PANEL
+	select DRM_MIPI_DSI
+	select DRM_SCHED
+	select SHMEM
+	help
+	  DRM/KMS driver for Qualcomm MSM platforms.
+
+config DRM_MSM_SDE
+	bool "Qualcomm display subsystem driver"
+	depends on DRM_MSM
+
+config DRM_MSM_DSI
+	bool "Qualcomm MIPI DSI support"
+	depends on DRM_MSM
+	select DRM_MIPI_DSI
+
+config DRM_MSM_DP
+	bool "Qualcomm DisplayPort support"
+	depends on DRM_MSM
+	select QCOM_FSA4480_I2C if I2C
+
+config DRM_SDE_RSC
+	bool "Qualcomm SDE resource state coordinator"
+	depends on DRM_MSM_SDE
+
+config DRM_SDE_WB
+	bool "Qualcomm SDE writeback support"
+	depends on DRM_MSM_SDE
+
+config DRM_MSM_REGISTER_LOGGING
+	bool "Qualcomm display register logging"
+	depends on DRM_MSM
+
+config QCOM_MDSS_PLL
+	bool "Qualcomm MDSS PLL support"
+	depends on DRM_MSM
+
+config QCOM_MDSS_DP_PLL
+	bool "Qualcomm MDSS DisplayPort PLL support"
+	depends on DRM_MSM_DP
+
+config DSI_PARSER
+	bool "Qualcomm DSI panel parser"
+	depends on DRM_MSM_DSI
+
+config MSM_SDE_ROTATOR
+	bool "Qualcomm SDE rotator support"
+	depends on DRM_MSM_SDE
+
+config MSM_SDE_ROTATOR_EVTLOG_DEBUG
+	bool "Qualcomm SDE rotator event log debugging"
+	depends on MSM_SDE_ROTATOR

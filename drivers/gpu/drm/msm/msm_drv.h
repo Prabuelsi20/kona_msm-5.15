@@ -334,7 +334,7 @@ int msm_edp_modeset_init(struct msm_edp *edp, struct drm_device *dev,
 		struct drm_encoder *encoder);
 
 struct msm_dsi;
-#ifdef CONFIG_DRM_MSM_DSI
+#ifdef CONFIG_DRM_MSM_UPSTREAM_DSI
 void __init msm_dsi_register(void);
 void __exit msm_dsi_unregister(void);
 int msm_dsi_modeset_init(struct msm_dsi *msm_dsi, struct drm_device *dev,
@@ -373,7 +373,7 @@ static inline bool msm_dsi_is_master_dsi(struct msm_dsi *msm_dsi)
 }
 #endif
 
-#ifdef CONFIG_DRM_MSM_DP
+#ifdef CONFIG_DRM_MSM_UPSTREAM_DP
 int __init msm_dp_register(void);
 void __exit msm_dp_unregister(void);
 int msm_dp_modeset_init(struct msm_dp *dp_display, struct drm_device *dev,

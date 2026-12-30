@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
-config DRM_MSM
+config DRM_MSM_UPSTREAM
 	tristate "MSM DRM"
 	depends on DRM
 	depends on ARCH_QCOM || SOC_IMX5 || (ARM && COMPILE_TEST)
@@ -26,23 +26,23 @@ config DRM_MSM
 	help
 	  DRM/KMS driver for MSM/snapdragon.
 
-config DRM_MSM_GPU_STATE
+config DRM_MSM_UPSTREAM_GPU_STATE
 	bool
-	depends on DRM_MSM && (DEBUG_FS || DEV_COREDUMP)
+	depends on DRM_MSM_UPSTREAM && (DEBUG_FS || DEV_COREDUMP)
 	default y
 
-config DRM_MSM_REGISTER_LOGGING
+config DRM_MSM_UPSTREAM_REGISTER_LOGGING
 	bool "MSM DRM register logging"
-	depends on DRM_MSM
+	depends on DRM_MSM_UPSTREAM
 	default n
 	help
 	  Compile in support for logging register reads/writes in a format
 	  that can be parsed by envytools demsm tool.  If enabled, register
 	  logging can be switched on via msm.reglog=y module param.
 
-config DRM_MSM_GPU_SUDO
+config DRM_MSM_UPSTREAM_GPU_SUDO
 	bool "Enable SUDO flag on submits"
-	depends on DRM_MSM && EXPERT
+	depends on DRM_MSM_UPSTREAM && EXPERT
 	default n
 	help
 	  Enable userspace that has CAP_SYS_RAWIO to submit GPU commands
@@ -53,16 +53,16 @@ config DRM_MSM_GPU_SUDO
 	  Only use this if you are a driver developer.  This should *not*
 	  be enabled for production kernels.  If unsure, say N.
 
-config DRM_MSM_HDMI_HDCP
+config DRM_MSM_UPSTREAM_HDMI_HDCP
 	bool "Enable HDMI HDCP support in MSM DRM driver"
-	depends on DRM_MSM
+	depends on DRM_MSM_UPSTREAM
 	default y
 	help
 	  Choose this option to enable HDCP state machine
 
-config DRM_MSM_DP
+config DRM_MSM_UPSTREAM_DP
 	bool "Enable DisplayPort support in MSM DRM driver"
-	depends on DRM_MSM
+	depends on DRM_MSM_UPSTREAM
 	select RATIONAL
 	default y
 	help
@@ -70,9 +70,9 @@ config DRM_MSM_DP
 	  display support is enabled through this config option. It can
 	  be primary or secondary display on device.
 
-config DRM_MSM_DSI
+config DRM_MSM_UPSTREAM_DSI
 	bool "Enable DSI support in MSM DRM driver"
-	depends on DRM_MSM
+	depends on DRM_MSM_UPSTREAM
 	select DRM_PANEL
 	select DRM_MIPI_DSI
 	default y
@@ -80,45 +80,45 @@ config DRM_MSM_DSI
 	  Choose this option if you have a need for MIPI DSI connector
 	  support.
 
-config DRM_MSM_DSI_28NM_PHY
+config DRM_MSM_UPSTREAM_DSI_28NM_PHY
 	bool "Enable DSI 28nm PHY driver in MSM DRM"
-	depends on DRM_MSM_DSI
+	depends on DRM_MSM_UPSTREAM_DSI
 	default y
 	help
 	  Choose this option if the 28nm DSI PHY is used on the platform.
 
-config DRM_MSM_DSI_20NM_PHY
+config DRM_MSM_UPSTREAM_DSI_20NM_PHY
 	bool "Enable DSI 20nm PHY driver in MSM DRM"
-	depends on DRM_MSM_DSI
+	depends on DRM_MSM_UPSTREAM_DSI
 	default y
 	help
 	  Choose this option if the 20nm DSI PHY is used on the platform.
 
-config DRM_MSM_DSI_28NM_8960_PHY
+config DRM_MSM_UPSTREAM_DSI_28NM_8960_PHY
 	bool "Enable DSI 28nm 8960 PHY driver in MSM DRM"
-	depends on DRM_MSM_DSI
+	depends on DRM_MSM_UPSTREAM_DSI
 	default y
 	help
 	  Choose this option if the 28nm DSI PHY 8960 variant is used on the
 	  platform.
 
-config DRM_MSM_DSI_14NM_PHY
+config DRM_MSM_UPSTREAM_DSI_14NM_PHY
 	bool "Enable DSI 14nm PHY driver in MSM DRM (used by MSM8996/APQ8096)"
-	depends on DRM_MSM_DSI
+	depends on DRM_MSM_UPSTREAM_DSI
 	default y
 	help
 	  Choose this option if DSI PHY on 8996 is used on the platform.
 
-config DRM_MSM_DSI_10NM_PHY
+config DRM_MSM_UPSTREAM_DSI_10NM_PHY
 	bool "Enable DSI 10nm PHY driver in MSM DRM (used by SDM845)"
-	depends on DRM_MSM_DSI
+	depends on DRM_MSM_UPSTREAM_DSI
 	default y
 	help
 	  Choose this option if DSI PHY on SDM845 is used on the platform.
 
-config DRM_MSM_DSI_7NM_PHY
+config DRM_MSM_UPSTREAM_DSI_7NM_PHY
 	bool "Enable DSI 7nm PHY driver in MSM DRM"
-	depends on DRM_MSM_DSI
+	depends on DRM_MSM_UPSTREAM_DSI
 	default y
 	help
 	  Choose this option if DSI PHY on SM8150/SM8250/SC7280 is used on

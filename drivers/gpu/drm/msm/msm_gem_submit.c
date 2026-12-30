@@ -751,7 +751,7 @@ int msm_ioctl_gem_submit(struct drm_device *dev, void *data,
 		return -EINVAL;
 
 	if (args->flags & MSM_SUBMIT_SUDO) {
-		if (!IS_ENABLED(CONFIG_DRM_MSM_GPU_SUDO) ||
+		if (!IS_ENABLED(CONFIG_DRM_MSM_UPSTREAM_GPU_SUDO) ||
 		    !capable(CAP_SYS_RAWIO))
 			return -EINVAL;
 	}
