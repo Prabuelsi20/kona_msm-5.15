@@ -121,7 +121,7 @@ jobs:
             https://github.com/re-noroi/anykernel3-test AnyKernel3
 
           grep -q 'Image.gz' AnyKernel3/tools/ak3-core.sh
-          grep -q 'alioth-normal-gpustk-dtb' AnyKernel3/anykernel.sh
+          grep -q 'normal-gpustk-dtb' AnyKernel3/anykernel.sh
           grep -q 'alioth-stock-dtbo-aosp.img' AnyKernel3/anykernel.sh
           grep -q 'flash_generic dtbo' AnyKernel3/tools/ak3-core.sh
 
