@@ -1,150 +1,70 @@
-# How do I submit patches to Android Common Kernels
+# Linux 5.15 Kernel Port for Xiaomi Poco F3 (alioth)
 
-1. BEST: Make all of your changes to upstream Linux. If appropriate, backport to the stable releases.
-   These patches will be merged automatically in the corresponding common kernels. If the patch is already
-   in upstream Linux, post a backport of the patch that conforms to the patch requirements below.
-   - Do not send patches upstream that contain only symbol exports. To be considered for upstream Linux,
-additions of `EXPORT_SYMBOL_GPL()` require an in-tree modular driver that uses the symbol -- so include
-the new driver or changes to an existing driver in the same patchset as the export.
-   - When sending patches upstream, the commit message must contain a clear case for why the patch
-is needed and beneficial to the community. Enabling out-of-tree drivers or functionality is not
-not a persuasive case.
+An experimental forward-port of the Qualcomm CLO / Android13 msm-5.15 kernel to the Xiaomi Poco F3 (alioth / aliothin, Snapdragon 870 / SM8250 / kona), replacing the stock msm-4.19 kernel.
 
-2. LESS GOOD: Develop your patches out-of-tree (from an upstream Linux point-of-view). Unless these are
-   fixing an Android-specific bug, these are very unlikely to be accepted unless they have been
-   coordinated with kernel-team@android.com. If you want to proceed, post a patch that conforms to the
-   patch requirements below.
+> WARNING — EXPERIMENTAL WORK IN PROGRESS
+> This project is in active early bring-up. Flash strictly at your own risk. Always back up your working boot and dtbo partitions in custom recovery (OrangeFox / TWRP) before testing any build.
 
-# Common Kernel patch requirements
+---
 
-- All patches must conform to the Linux kernel coding standards and pass `scripts/checkpatch.pl`
-- Patches shall not break gki_defconfig or allmodconfig builds for arm, arm64, x86, x86_64 architectures
-(see  https://source.android.com/setup/build/building-kernels)
-- If the patch is not merged from an upstream branch, the subject must be tagged with the type of patch:
-`UPSTREAM:`, `BACKPORT:`, `FROMGIT:`, `FROMLIST:`, or `ANDROID:`.
-- All patches must have a `Change-Id:` tag (see https://gerrit-review.googlesource.com/Documentation/user-changeid.html)
-- If an Android bug has been assigned, there must be a `Bug:` tag.
-- All patches must have a `Signed-off-by:` tag by the author and the submitter
+## Project Goals
+* Boot Android 14+ (tested on AOSPA A14) natively on Linux 5.15 without uname spoofing.
+* Enable a modern kgsl (graphics-kernel) ABI on SM8250 so newer Adreno GPU drivers (> v512.819) can run without bootloops.
+* Compile all critical early-boot, display, and GPU drivers built-in (=y) to support Poco F3's legacy A/B partition layout (which lacks vendor_boot and vendor_dlkm partitions).
 
-Additional requirements are listed below based on patch type
+---
 
-## Requirements for backports from mainline Linux: `UPSTREAM:`, `BACKPORT:`
+## Bring-Up Status
 
-- If the patch is a cherry-pick from Linux mainline with no changes at all
-    - tag the patch subject with `UPSTREAM:`.
-    - add upstream commit information with a `(cherry picked from commit ...)` line
-    - Example:
-        - if the upstream commit message is
-```
-        important patch from upstream
+| Subsystem | Status | Notes |
+|---|---|---|
+| Kernel Compilation (Image, dtb, dtbo) | Working | Builds cleanly via GitHub Actions (Neutron Clang + LLVM) |
+| Core SoC (kona Clock, RPMh, SMMU, UFS, USB) | Integrated | Configured built-in (=y) in alioth_defconfig |
+| GPU (kgsl / graphics-kernel 5.15) | Integrated | CLO LA.VENDOR.13.2.1.c25 built-in; awaiting on-device runtime test |
+| Display (MSM SDE + k11a OLED Panel) | Integrated | CLO LA.VENDOR.13.2.1.c25 built-in; awaiting on-device boot test |
+| Touchscreen (focaltech_fts & xiaomi_touch) | Pending | Planned right after initial UI boot verification |
+| Charging & Fuel Gauge (qpnp-smb5 / FG) | Partial | qpnp-smb5 enabled; fg-gen4 adaptation pending |
+| Wi-Fi / Bluetooth (qcacld-3.0) | Pending | Deferred until minimal UI boot is stable |
+| Audio (cs35l41), Haptics (aw8697), FP, NFC | Pending | Deferred post-minimal boot |
+| Camera (camx) & Hardware Video Codecs (vidc) | Not Ported | Dependent on legacy 4.19 vendor HAL interfaces |
 
-        This is the detailed description of the important patch
+---
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-```
->- then Joe Smith would upload the patch for the common kernel as
-```
-        UPSTREAM: important patch from upstream
+## Key Architecture & Porting Notes
+* No vendor_boot Partition: Unlike native 5.15 GKI devices, alioth loads the kernel directly from the boot partition before /vendor is mounted. Therefore, essential drivers (kgsl, display-drivers, UFS, SPMI/PMIC, GENI buses, and pinctrl) are built directly into Image (=y).
+* Device Tree (DTS / DTBO): Adapted from sm8250 4.19 board definitions (kona-v2.1.dtb + alioth-sm8250-overlay.dtbo) to match Linux 5.15 SM8250 clock (qcom,*-sm8250.h) and ADC5 (ADC5_*) bindings.
+* Debugging (pstore / ramoops): Enabled by default (CONFIG_PSTORE_RAM=y, CONFIG_PSTORE_CONSOLE=y) so early boot panics can be inspected from recovery at /sys/fs/pstore/console-ramoops-0.
 
-        This is the detailed description of the important patch
+---
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
+## Building Manually
+export ARCH=arm64
+export LLVM=1
+export LLVM_IAS=1
 
-        Bug: 135791357
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        (cherry picked from commit c31e73121f4c1ec41143423ac6ce3ce6dafdcec1)
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
+make -j$(nproc) \
+  KCFLAGS="-Wno-error -Wno-default-const-init-var-unsafe -Wno-unused-but-set-variable" \
+  alioth_defconfig
 
-- If the patch requires any changes from the upstream version, tag the patch with `BACKPORT:`
-instead of `UPSTREAM:`.
-    - use the same tags as `UPSTREAM:`
-    - add comments about the changes under the `(cherry picked from commit ...)` line
-    - Example:
-```
-        BACKPORT: important patch from upstream
+make -j$(nproc) \
+  KCFLAGS="-Wno-error -Wno-default-const-init-var-unsafe -Wno-unused-but-set-variable" \
+  Image dtbs
 
-        This is the detailed description of the important patch
+Generated artifacts:
+* Kernel image: arch/arm64/boot/Image
+* Base DTB: arch/arm64/boot/dts/vendor/qcom/kona-v2.1.dtb
+* Board DTBO: arch/arm64/boot/dts/vendor/qcom/alioth-sm8250-overlay.dtbo
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
+---
 
-        Bug: 135791357
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        (cherry picked from commit c31e73121f4c1ec41143423ac6ce3ce6dafdcec1)
-        [joe: Resolved minor conflict in drivers/foo/bar.c ]
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
+## Credits & References
+* Qualcomm / CodeLinaro (CLO): android13-5.15-keystone-qcom-release, graphics-kernel, and display-drivers (LA.VENDOR.13.2.1.c25)
+* rofikkerneldev: Initial kona_msm-5.15 base tree
+* re-noroi & FakeDreamer (kernel_sm8250): alioth 4.19 hardware DTS reference and AnyKernel3 setup
+* evobmwevobmwl (kernel_xiaomi_joyeuse_5.10): Inspiration for bringing modern CLO kernels to legacy 4.14/4.19 Xiaomi devices
+* osm0sis: AnyKernel3
 
-## Requirements for other backports: `FROMGIT:`, `FROMLIST:`,
+---
 
-- If the patch has been merged into an upstream maintainer tree, but has not yet
-been merged into Linux mainline
-    - tag the patch subject with `FROMGIT:`
-    - add info on where the patch came from as `(cherry picked from commit <sha1> <repo> <branch>)`. This
-must be a stable maintainer branch (not rebased, so don't use `linux-next` for example).
-    - if changes were required, use `BACKPORT: FROMGIT:`
-    - Example:
-        - if the commit message in the maintainer tree is
-```
-        important patch from upstream
-
-        This is the detailed description of the important patch
-
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-```
->- then Joe Smith would upload the patch for the common kernel as
-```
-        FROMGIT: important patch from upstream
-
-        This is the detailed description of the important patch
-
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-
-        Bug: 135791357
-        (cherry picked from commit 878a2fd9de10b03d11d2f622250285c7e63deace
-         https://git.kernel.org/pub/scm/linux/kernel/git/foo/bar.git test-branch)
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
-
-
-- If the patch has been submitted to LKML, but not accepted into any maintainer tree
-    - tag the patch subject with `FROMLIST:`
-    - add a `Link:` tag with a link to the submittal on lore.kernel.org
-    - add a `Bug:` tag with the Android bug (required for patches not accepted into
-a maintainer tree)
-    - if changes were required, use `BACKPORT: FROMLIST:`
-    - Example:
-```
-        FROMLIST: important patch from upstream
-
-        This is the detailed description of the important patch
-
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-
-        Bug: 135791357
-        Link: https://lore.kernel.org/lkml/20190619171517.GA17557@someone.com/
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
-
-## Requirements for Android-specific patches: `ANDROID:`
-
-- If the patch is fixing a bug to Android-specific code
-    - tag the patch subject with `ANDROID:`
-    - add a `Fixes:` tag that cites the patch with the bug
-    - Example:
-```
-        ANDROID: fix android-specific bug in foobar.c
-
-        This is the detailed description of the important fix
-
-        Fixes: 1234abcd2468 ("foobar: add cool feature")
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
-
-- If the patch is a new feature
-    - tag the patch subject with `ANDROID:`
-    - add a `Bug:` tag with the Android bug (required for android-specific features)
-
+## License
+This kernel source code is licensed under GNU General Public License v2.0 (GPL-2.0). See COPYING for details.
